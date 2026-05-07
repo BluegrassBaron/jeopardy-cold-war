@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cold War Jeopardy</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Oswald:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0a0e1a;
+    --dark-blue: #0d1b2e;
+    --steel: #1c2d45;
+    --gold: #c8a84b;
+    --gold-light: #e8c96e;
+    --red: #c0392b;
+    --red-bright: #e74c3c;
+    --cream: #f0e6c8;
+    --gray: #8899aa;
+    --white: #f5f0e8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--navy);
+    color: var(--white);
+    font-family: 'Oswald', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(200,168,75,0.03) 40px, rgba(200,168,75,0.03) 41px),
+      repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(200,168,75,0.03) 40px, rgba(200,168,75,0.03) 41px);
+  }
+
+  /* SCANLINE EFFECT */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  header {
+    text-align: center;
+    padding: 24px 20px 16px;
+    border-bottom: 2px solid var(--gold);
+    background: linear-gradient(180deg, #000 0%, var(--dark-blue) 100%);
+    position: relative;
+  }
+
+  header::before {
+    content: '★ CLASSIFIED ★';
+    display: block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--red);
+    letter-spacing: 6px;
+    margin-bottom: 8px;
+    animation: blink 2s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  h1 {
+    font-family: 'Special Elite', serif;
+    font-size: clamp(28px, 6vw, 52px);
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(200,168,75,0.4), 3px 3px 0 #000;
+    letter-spacing: 4px;
+    line-height: 1.1;
+  }
+
+  h1 span { color: var(--red-bright); }
+
+  .subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--gray);
+    letter-spacing: 3px;
+    margin-top: 6px;
+  }
+
+  /* SCOREBOARD */
+  .scoreboard {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    padding: 14px 20px;
+    background: var(--dark-blue);
+    border-bottom: 1px solid rgba(200,168,75,0.3);
+    flex-wrap: wrap;
+  }
+
+  .player-score {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 90px;
+  }
+
+  .player-name {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--gray);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .score-display {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--gold);
+    font-family: 'Share Tech Mono', monospace;
+    text-shadow: 0 0 10px rgba(200,168,75,0.5);
+  }
+
+  .score-display.negative { color: var(--red); }
+
+  .active-player {
+    border: 1px solid var(--gold);
+    border-radius: 4px;
+    padding: 8px 16px;
+    background: rgba(200,168,75,0.08);
+  }
+
+  .active-player .player-name { color: var(--gold-light); }
+
+  /* PLAYER SETUP */
+  #setup-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    gap: 20px;
+  }
+
+  .setup-title {
+    font-family: 'Special Elite', serif;
+    font-size: 22px;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-align: center;
+  }
+
+  .player-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .player-inputs input {
+    background: var(--steel);
+    border: 1px solid var(--gold);
+    color: var(--white);
+    padding: 10px 14px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 16px;
+    letter-spacing: 1px;
+    outline: none;
+    width: 100%;
+  }
+
+  .player-inputs input:focus { border-color: var(--gold-light); background: #223; }
+  .player-inputs input::placeholder { color: var(--gray); }
+
+  .btn {
+    background: var(--gold);
+    color: var(--navy);
+    border: none;
+    padding: 12px 32px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn:hover { background: var(--gold-light); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-count {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .btn-sm {
+    background: var(--steel);
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    padding: 8px 20px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-sm:hover, .btn-sm.active { background: var(--gold); color: var(--navy); }
+
+  /* BOARD */
+  #game-screen { display: none; padding: 12px; }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    max-width: 900px;
+    margin: 0 auto 16px;
+  }
+
+  .category-header {
+    background: var(--steel);
+    border: 1px solid var(--gold);
+    text-align: center;
+    padding: 10px 6px;
+    font-size: clamp(9px, 1.4vw, 13px);
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--gold);
+    text-transform: uppercase;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
+  }
+
+  .cell {
+    background: linear-gradient(160deg, var(--steel) 0%, #152035 100%);
+    border: 1px solid rgba(200,168,75,0.4);
+    text-align: center;
+    padding: 12px 6px;
+    font-size: clamp(16px, 3vw, 28px);
+    font-weight: 700;
+    color: var(--gold);
+    cursor: pointer;
+    transition: all 0.15s;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cell::before {
+    content: '$';
+    font-size: 0.6em;
+    vertical-align: super;
+    opacity: 0.7;
+  }
+
+  .cell:hover:not(.used) {
+    background: linear-gradient(160deg, #1e3a5a 0%, #1a3050 100%);
+    border-color: var(--gold);
+    transform: scale(1.03);
+    box-shadow: 0 0 15px rgba(200,168,75,0.3);
+    z-index: 1;
+  }
+
+  .cell.used {
+    background: #080c14;
+    color: transparent;
+    cursor: default;
+    border-color: rgba(200,168,75,0.1);
+  }
+
+  .cell.used::before { display: none; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--dark-blue);
+    border: 2px solid var(--gold);
+    max-width: 560px;
+    width: 100%;
+    padding: 30px;
+    position: relative;
+    box-shadow: 0 0 60px rgba(200,168,75,0.2), inset 0 0 60px rgba(0,0,0,0.3);
+    animation: modalIn 0.25s ease-out;
+  }
+
+  @keyframes modalIn {
+    from { transform: scale(0.92) translateY(-10px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  .modal::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid rgba(200,168,75,0.2);
+    pointer-events: none;
+  }
+
+  .modal-category {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--red);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .modal-value {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 28px;
+    color: var(--gold);
+    font-weight: 700;
+    margin-bottom: 20px;
+    text-shadow: 0 0 15px rgba(200,168,75,0.5);
+  }
+
+  .modal-value::before { content: '$'; font-size: 0.6em; vertical-align: super; }
+
+  .modal-question {
+    font-family: 'Special Elite', serif;
+    font-size: clamp(15px, 3vw, 20px);
+    line-height: 1.6;
+    color: var(--white);
+    margin-bottom: 24px;
+    min-height: 60px;
+  }
+
+  .modal-answer {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(200,168,75,0.3);
+    padding: 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    color: var(--gold-light);
+    display: none;
+    line-height: 1.5;
+    margin-bottom: 20px;
+  }
+
+  .modal-answer.visible { display: block; animation: fadeIn 0.3s ease-out; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .modal-answer strong {
+    font-size: 11px;
+    color: var(--red);
+    letter-spacing: 2px;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .modal-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn-reveal {
+    background: var(--steel);
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    padding: 10px 24px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+
+  .btn-reveal:hover { background: rgba(200,168,75,0.2); }
+
+  .score-buttons {
+    display: none;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .score-buttons.visible { display: flex; }
+
+  .btn-correct {
+    background: #1a4a1a;
+    color: #4caf50;
+    border: 1px solid #4caf50;
+    padding: 8px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-correct:hover { background: #1e5c1e; }
+
+  .btn-wrong {
+    background: #4a1a1a;
+    color: var(--red-bright);
+    border: 1px solid var(--red);
+    padding: 8px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-wrong:hover { background: #5c1e1e; }
+
+  .btn-close {
+    background: transparent;
+    color: var(--gray);
+    border: 1px solid var(--gray);
+    padding: 10px 20px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+
+  .btn-close:hover { color: var(--white); border-color: var(--white); }
+
+  /* FINAL JEOPARDY */
+  .final-jeopardy {
+    text-align: center;
+    padding: 30px 20px;
+    max-width: 600px;
+    margin: 0 auto;
+    display: none;
+  }
+
+  .final-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--red);
+    letter-spacing: 5px;
+    margin-bottom: 16px;
+    animation: blink 2s infinite;
+  }
+
+  .final-title {
+    font-family: 'Special Elite', serif;
+    font-size: 36px;
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(200,168,75,0.5);
+    margin-bottom: 20px;
+  }
+
+  .winner-display {
+    font-family: 'Special Elite', serif;
+    font-size: 28px;
+    color: var(--gold-light);
+    margin: 20px 0;
+    line-height: 1.4;
+  }
+
+  .all-scores {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 20px 0;
+  }
+
+  .final-score-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 20px;
+    background: var(--steel);
+    border: 1px solid rgba(200,168,75,0.3);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 15px;
+  }
+
+  .final-score-row .fn { color: var(--cream); }
+  .final-score-row .fs { color: var(--gold); }
+
+  /* CURRENT PLAYER INDICATOR */
+  .turn-indicator {
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--gray);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  .turn-indicator span { color: var(--gold-light); }
+
+  /* DECORATIVE CORNERS */
+  .modal::after {
+    content: '✦';
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    color: rgba(200,168,75,0.3);
+    font-size: 18px;
+  }
+
+  @media (max-width: 500px) {
+    .board { gap: 4px; }
+    .cell { min-height: 55px; padding: 8px 4px; }
+    .category-header { min-height: 50px; padding: 6px 4px; }
+    .modal { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>COLD WAR <span>JEOPARDY</span></h1>
+  <div class="subtitle">EYES ONLY · CLEARANCE LEVEL ALPHA</div>
+</header>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="setup-title">AGENT IDENTIFICATION</div>
+  <p style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--gray);letter-spacing:2px;text-align:center;">SELECT NUMBER OF PLAYERS</p>
+  <div class="btn-count">
+    <button class="btn-sm active" onclick="setPlayerCount(1)" id="p1btn">1 PLAYER</button>
+    <button class="btn-sm" onclick="setPlayerCount(2)" id="p2btn">2 PLAYERS</button>
+    <button class="btn-sm" onclick="setPlayerCount(3)" id="p3btn">3 PLAYERS</button>
+  </div>
+  <div class="player-inputs" id="player-inputs">
+    <input type="text" id="name1" placeholder="AGENT 1 CODENAME" maxlength="20">
+    <input type="text" id="name2" placeholder="AGENT 2 CODENAME" maxlength="20" style="display:none">
+    <input type="text" id="name3" placeholder="AGENT 3 CODENAME" maxlength="20" style="display:none">
+  </div>
+  <button class="btn" onclick="startGame()">BEGIN OPERATION</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen">
+  <div class="scoreboard" id="scoreboard"></div>
+  <div class="turn-indicator" id="turn-indicator"></div>
+  <div class="board" id="board"></div>
+  <div style="text-align:center;margin-top:8px;">
+    <button class="btn-sm" onclick="showFinal()" id="final-btn" style="display:none">⚡ FINAL JEOPARDY</button>
+  </div>
+  <div class="final-jeopardy" id="final-jeopardy"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-category" id="modal-cat"></div>
+    <div class="modal-value" id="modal-val"></div>
+    <div class="modal-question" id="modal-q"></div>
+    <div class="modal-answer" id="modal-a"></div>
+    <div class="modal-controls">
+      <button class="btn-reveal" id="reveal-btn" onclick="revealAnswer()">REVEAL ANSWER</button>
+      <div class="score-buttons" id="score-buttons"></div>
+      <button class="btn-close" onclick="closeModal()">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  categories: [
+    "ORIGINS & CAUSES",
+    "KEY FIGURES",
+    "PROXY WARS",
+    "ARMS & SPACE RACE",
+    "CRISES & TURNING POINTS"
+  ],
+  questions: [
+    // ORIGINS & CAUSES
+    [
+      { q: "This 1947 U.S. foreign policy committed America to containing Soviet expansion wherever it threatened free peoples.", a: "What is the Truman Doctrine?", val: 200 },
+      { q: "This 1947 plan provided over $12 billion in economic aid to rebuild Western European countries after WWII.", a: "What is the Marshall Plan?", val: 400 },
+      { q: "This term, coined by Winston Churchill in 1946, described the ideological divide separating Soviet-controlled Eastern Europe from the West.", a: "What is the Iron Curtain?", val: 600 },
+      { q: "This theory held that if one country fell to communism, its neighbors would follow — like falling dominoes.", a: "What is the Domino Theory?", val: 800 },
+      { q: "This 1947 U.S. policy document, written by diplomat George Kennan under the pseudonym 'X,' argued for containing Soviet expansionism through diplomatic pressure.", a: "What is the Long Telegram / 'X Article'?", val: 1000 },
+    ],
+    // KEY FIGURES
+    [
+      { q: "This Soviet leader's 1956 'Secret Speech' denouncing Stalin's cult of personality shocked the Communist world.", a: "Who is Nikita Khrushchev?", val: 200 },
+      { q: "As U.S. Secretary of State, he developed a strategy of 'massive retaliation' and 'brinksmanship' under Eisenhower.", a: "Who is John Foster Dulles?", val: 400 },
+      { q: "This CIA director oversaw the failed 1961 Bay of Pigs invasion of Cuba.", a: "Who is Allen Dulles?", val: 600 },
+      { q: "This East German leader built the Berlin Wall in 1961 with Soviet backing.", a: "Who is Walter Ulbricht?", val: 800 },
+      { q: "This U.S. National Security Advisor and Secretary of State used 'shuttle diplomacy' to negotiate Cold War tensions under Nixon and Ford.", a: "Who is Henry Kissinger?", val: 1000 },
+    ],
+    // PROXY WARS
+    [
+      { q: "This 1950–1953 conflict saw U.S.-led UN forces fight alongside South Korea against North Korea and Chinese volunteers.", a: "What is the Korean War?", val: 200 },
+      { q: "The U.S. and Soviet Union backed opposing sides in this Southeast Asian nation's civil war throughout the 1960s and 70s.", a: "What is Vietnam?", val: 400 },
+      { q: "The CIA's 'Operation PBSUCCESS' in 1954 orchestrated the overthrow of this democratically elected Guatemalan president.", a: "Who is Jacobo Árbenz?", val: 600 },
+      { q: "This 1979 Soviet invasion triggered a U.S.-backed mujahideen resistance and is often called the Soviet Union's 'Vietnam.'", a: "What is the invasion of Afghanistan?", val: 800 },
+      { q: "The U.S. and Cuba backed rival factions in this African nation's civil war from 1975, which continued for decades.", a: "What is Angola?", val: 1000 },
+    ],
+    // ARMS & SPACE RACE
+    [
+      { q: "The Soviet Union launched this satellite in 1957 — the first artificial satellite to orbit Earth.", a: "What is Sputnik?", val: 200 },
+      { q: "This 1963 agreement prohibited nuclear weapons tests in the atmosphere, underwater, and in outer space.", a: "What is the Partial Nuclear Test Ban Treaty?", val: 400 },
+      { q: "U.S. policy of 'Mutually Assured Destruction' rested on the concept that any nuclear first strike would be met with this kind of response.", a: "What is a devastating (or assured) retaliatory strike?", val: 600 },
+      { q: "This NASA program, launched in response to Sputnik, put the first American astronaut (Alan Shepard) in space in 1961.", a: "What is Project Mercury?", val: 800 },
+      { q: "President Reagan's 1983 proposal for a space-based missile defense system was nicknamed this by critics.", a: "What is Star Wars (Strategic Defense Initiative / SDI)?", val: 1000 },
+    ],
+    // CRISES & TURNING POINTS
+    [
+      { q: "This October 1962 standoff over Soviet missiles in the Caribbean brought the world to the brink of nuclear war.", a: "What is the Cuban Missile Crisis?", val: 200 },
+      { q: "In 1961, the Soviets and East Germans built this 155-kilometer structure to stop East Germans from fleeing to the West.", a: "What is the Berlin Wall?", val: 400 },
+      { q: "This 1975 agreement, signed by 35 nations, recognized post-WWII borders and linked human rights to Cold War diplomacy.", a: "What is the Helsinki Accords?", val: 600 },
+      { q: "Nixon's 1972 visit to this country was a landmark Cold War diplomatic breakthrough that strained Soviet–Chinese relations.", a: "What is China?", val: 800 },
+      { q: "Mikhail Gorbachev's twin reform policies of 'glasnost' (openness) and this term (restructuring) contributed to the Soviet Union's collapse.", a: "What is perestroika?", val: 1000 },
+    ],
+  ],
+  final: {
+    category: "THE COLD WAR ENDS",
+    q: "On November 9, 1989, crowds gathered to demolish this symbol of Cold War division. Name the event AND the year the Soviet Union was officially dissolved.",
+    a: "What is the fall of the Berlin Wall — and 1991 (the Soviet Union dissolved December 25–26, 1991)?"
+  }
+};
+
+let players = [];
+let scores = [];
+let currentPlayer = 0;
+let playerCount = 1;
+let usedCells = new Set();
+let currentCell = null;
+
+function setPlayerCount(n) {
+  playerCount = n;
+  document.getElementById('p1btn').classList.toggle('active', n >= 1);
+  document.getElementById('p2btn').classList.toggle('active', n >= 2);
+  document.getElementById('p3btn').classList.toggle('active', n >= 3);
+  document.getElementById('name2').style.display = n >= 2 ? 'block' : 'none';
+  document.getElementById('name3').style.display = n >= 3 ? 'block' : 'none';
+}
+
+function startGame() {
+  players = [];
+  scores = [];
+  for (let i = 0; i < playerCount; i++) {
+    const input = document.getElementById(`name${i+1}`);
+    const name = input.value.trim() || `AGENT ${i+1}`;
+    players.push(name.toUpperCase());
+    scores.push(0);
+  }
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+  renderScoreboard();
+  renderBoard();
+  updateTurnIndicator();
+}
+
+function renderScoreboard() {
+  const sb = document.getElementById('scoreboard');
+  sb.innerHTML = players.map((p, i) => `
+    <div class="player-score ${i === currentPlayer ? 'active-player' : ''}">
+      <div class="player-name">${p}</div>
+      <div class="score-display ${scores[i] < 0 ? 'negative' : ''}" id="score-${i}">
+        ${scores[i] < 0 ? '-' : ''}$${Math.abs(scores[i]).toLocaleString()}
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateTurnIndicator() {
+  const ti = document.getElementById('turn-indicator');
+  if (playerCount > 1) {
+    ti.innerHTML = `ACTIVE AGENT: <span>${players[currentPlayer]}</span>`;
+  } else {
+    ti.innerHTML = '';
+  }
+}
+
+function renderBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+
+  DATA.categories.forEach(cat => {
+    const div = document.createElement('div');
+    div.className = 'category-header';
+    div.textContent = cat;
+    board.appendChild(div);
+  });
+
+  for (let row = 0; row < 5; row++) {
+    for (let col = 0; col < 5; col++) {
+      const cellKey = `${col}-${row}`;
+      const q = DATA.questions[col][row];
+      const div = document.createElement('div');
+      div.className = 'cell' + (usedCells.has(cellKey) ? ' used' : '');
+      div.textContent = usedCells.has(cellKey) ? '' : q.val.toLocaleString();
+      if (!usedCells.has(cellKey)) {
+        div.onclick = () => openModal(col, row, cellKey);
+      }
+      board.appendChild(div);
+    }
+  }
+
+  if (usedCells.size >= 15) {
+    document.getElementById('final-btn').style.display = 'inline-block';
+  }
+}
+
+function openModal(col, row, cellKey) {
+  currentCell = { col, row, cellKey };
+  const q = DATA.questions[col][row];
+  document.getElementById('modal-cat').textContent = DATA.categories[col];
+  document.getElementById('modal-val').textContent = q.val.toLocaleString();
+  document.getElementById('modal-q').textContent = q.q;
+  document.getElementById('modal-a').className = 'modal-answer';
+  document.getElementById('modal-a').innerHTML = `<strong>CORRECT RESPONSE:</strong>${q.a}`;
+  document.getElementById('reveal-btn').style.display = 'inline-block';
+  document.getElementById('score-buttons').className = 'score-buttons';
+  document.getElementById('score-buttons').innerHTML = '';
+  document.getElementById('modal').classList.add('open');
+}
+
+function revealAnswer() {
+  document.getElementById('modal-a').classList.add('visible');
+  document.getElementById('reveal-btn').style.display = 'none';
+
+  const q = DATA.questions[currentCell.col][currentCell.row];
+  const sb = document.getElementById('score-buttons');
+  sb.className = 'score-buttons visible';
+
+  let html = '';
+  players.forEach((p, i) => {
+    html += `<button class="btn-correct" onclick="addScore(${i}, ${q.val})">✓ ${p} +$${q.val}</button>`;
+  });
+  if (playerCount > 1) {
+    players.forEach((p, i) => {
+      html += `<button class="btn-wrong" onclick="addScore(${i}, -${q.val})">✗ ${p} -$${q.val}</button>`;
+    });
+  }
+  sb.innerHTML = html;
+}
+
+function addScore(playerIdx, amount) {
+  scores[playerIdx] += amount;
+  usedCells.add(currentCell.cellKey);
+  if (playerCount > 1) {
+    currentPlayer = (playerIdx + 1) % playerCount;
+  }
+  closeModal();
+  renderScoreboard();
+  renderBoard();
+  updateTurnIndicator();
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  if (currentCell && !document.getElementById('score-buttons').classList.contains('visible')) {
+    usedCells.add(currentCell.cellKey);
+    renderBoard();
+  }
+  currentCell = null;
+}
+
+function showFinal() {
+  document.getElementById('board').style.display = 'none';
+  document.getElementById('final-btn').style.display = 'none';
+  document.getElementById('turn-indicator').style.display = 'none';
+
+  const fj = document.getElementById('final-jeopardy');
+  fj.style.display = 'block';
+  fj.innerHTML = `
+    <div class="final-label">⚡ FINAL JEOPARDY ⚡</div>
+    <div class="final-title">THE COLD WAR ENDS</div>
+    <div style="font-family:'Special Elite',serif;font-size:clamp(15px,3vw,18px);line-height:1.7;color:var(--white);margin-bottom:24px;max-width:520px;margin-left:auto;margin-right:auto;">
+      ${DATA.final.q}
+    </div>
+    <button class="btn" onclick="revealFinal()">REVEAL FINAL ANSWER</button>
+    <div id="final-answer" style="display:none;margin:20px 0;">
+      <div style="background:rgba(0,0,0,0.4);border:1px solid rgba(200,168,75,0.3);padding:16px;font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--gold-light);line-height:1.6;">
+        <div style="font-size:10px;color:var(--red);letter-spacing:3px;margin-bottom:6px;">CORRECT RESPONSE</div>
+        ${DATA.final.a}
+      </div>
+    </div>
+    <div id="winner-section" style="display:none;">
+      <div class="all-scores" id="all-scores"></div>
+      <div class="winner-display" id="winner-text"></div>
+      <button class="btn" onclick="location.reload()" style="margin-top:16px;">NEW OPERATION</button>
+    </div>
+  `;
+}
+
+function revealFinal() {
+  document.getElementById('final-answer').style.display = 'block';
+  document.querySelector('#final-jeopardy .btn').style.display = 'none';
+  document.getElementById('winner-section').style.display = 'block';
+
+  const scoreRows = players.map((p, i) => `
+    <div class="final-score-row">
+      <span class="fn">${p}</span>
+      <span class="fs ${scores[i] < 0 ? 'negative' : ''}">${scores[i] < 0 ? '-' : ''}$${Math.abs(scores[i]).toLocaleString()}</span>
+    </div>
+  `).join('');
+  document.getElementById('all-scores').innerHTML = scoreRows;
+
+  const maxScore = Math.max(...scores);
+  const winnerIdx = scores.indexOf(maxScore);
+  const winnerText = playerCount === 1
+    ? `FINAL SCORE: $${maxScore.toLocaleString()}`
+    : `VICTOR: ${players[winnerIdx]}<br><span style="font-size:18px;color:var(--gray)">with $${maxScore.toLocaleString()}</span>`;
+  document.getElementById('winner-text').innerHTML = winnerText;
+}
+</script>
+</body>
+</html>
